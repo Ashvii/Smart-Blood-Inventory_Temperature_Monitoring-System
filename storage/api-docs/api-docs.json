@@ -1,0 +1,591 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Smart Blood Inventory & Temperature Monitoring API",
+        "description": "Backend API for blood bag inventory, refrigerator monitoring, analytics, and critical alerts. Authenticate with Sanctum Bearer tokens.",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/api",
+            "description": "API Base Path"
+        }
+    ],
+    "paths": {
+        "/auth/login": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Login",
+                "operationId": "410d6805856f26ea8e8f880c1113ebfd",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email",
+                                    "password"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "example": "admin@bloodbank.test"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "password"
+                                    },
+                                    "device_name": {
+                                        "type": "string",
+                                        "example": "postman"
+                                    },
+                                    "two_factor_code": {
+                                        "type": "string",
+                                        "example": "ABCDEF"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Login successful — returns token + user"
+                    },
+                    "422": {
+                        "description": "Invalid credentials or 2FA required"
+                    },
+                    "429": {
+                        "description": "Too many login attempts"
+                    }
+                }
+            }
+        },
+        "/auth/logout": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Logout current token",
+                "operationId": "d11cd7a17767f959ecc6a36a1644a830",
+                "responses": {
+                    "200": {
+                        "description": "Logged out"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/auth/me": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Current user",
+                "operationId": "8dff0b9dca8fa97d8cdd32ce3bb66024",
+                "responses": {
+                    "200": {
+                        "description": "User profile"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/auth/tokens": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "List device tokens",
+                "operationId": "bc41d60c29a5f56e6c5802235314f15e",
+                "responses": {
+                    "200": {
+                        "description": "Token list"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/auth/tokens/{tokenId}": {
+            "delete": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Revoke device token",
+                "operationId": "fd625f7004da53c2b4d470892b48e2db",
+                "parameters": [
+                    {
+                        "name": "tokenId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Token revoked"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/auth/2fa/enable": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Start TOTP setup (returns secret + QR)",
+                "operationId": "8e0dbae35055534b11f231a50d411aef",
+                "responses": {
+                    "200": {
+                        "description": "Secret and otpauth URI returned"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/auth/2fa/confirm": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Confirm TOTP with authenticator code and enable 2FA",
+                "operationId": "a7af67d6e703b6a21e76140a5e4e40c8",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "code"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "2FA enabled"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/dashboard": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Dashboard analytics",
+                "operationId": "f8ba0ea7b5851069e00da17a3b29bb1d",
+                "responses": {
+                    "200": {
+                        "description": "Dashboard payload"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/dashboard/live": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Live dashboard snapshot (polling)",
+                "operationId": "386b9d979c888ceaa80e6e7c0bf49f99",
+                "responses": {
+                    "200": {
+                        "description": "Live snapshot with revision, temps, alerts"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/blood-bags": {
+            "get": {
+                "tags": [
+                    "Blood Bags"
+                ],
+                "summary": "List blood bags",
+                "operationId": "2a490ead11a2d07913d31498b05f06e7",
+                "responses": {
+                    "200": {
+                        "description": "Paginated blood bags"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Blood Bags"
+                ],
+                "summary": "Create blood bag",
+                "operationId": "ae38d3d1b51ad4160ecfcef7f590cf44",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "refrigerator_id",
+                                    "bag_number",
+                                    "blood_group",
+                                    "donor_name",
+                                    "collection_date",
+                                    "expiry_date",
+                                    "quantity_ml"
+                                ],
+                                "properties": {
+                                    "refrigerator_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "bag_number": {
+                                        "type": "string",
+                                        "example": "BAG-9999"
+                                    },
+                                    "blood_group": {
+                                        "type": "string",
+                                        "example": "O+"
+                                    },
+                                    "donor_name": {
+                                        "type": "string",
+                                        "example": "Donor Name"
+                                    },
+                                    "collection_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-07-01"
+                                    },
+                                    "expiry_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-08-01"
+                                    },
+                                    "quantity_ml": {
+                                        "type": "integer",
+                                        "example": 450
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "example": "available"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/refrigerators/{id}/temperature-logs": {
+            "post": {
+                "tags": [
+                    "Temperature"
+                ],
+                "summary": "Ingest temperature reading",
+                "operationId": "a40279290a75bec6602d91395050028f",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "temperature"
+                                ],
+                                "properties": {
+                                    "temperature": {
+                                        "type": "number",
+                                        "example": 4.5
+                                    },
+                                    "recorded_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Temperature logged"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/refrigerators/{id}/risk-analysis": {
+            "get": {
+                "tags": [
+                    "Analytics"
+                ],
+                "summary": "Temperature risk analysis",
+                "operationId": "bf98c20f1b8b332d54bf4c3ae1cdf106",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Risk metrics"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/analytics/expiry/within-24h": {
+            "get": {
+                "tags": [
+                    "Analytics"
+                ],
+                "summary": "Bags expiring within 24h",
+                "operationId": "437f4bc7778c6c7d7b8039d7b4a0371c",
+                "responses": {
+                    "200": {
+                        "description": "Near-expiry bags"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/analytics/expiry/expired": {
+            "get": {
+                "tags": [
+                    "Analytics"
+                ],
+                "summary": "Expired inventory",
+                "operationId": "a6c8a9bfbbc52872b552c720f459eef1",
+                "responses": {
+                    "200": {
+                        "description": "Expired bags"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/analytics/expiry/near-risk": {
+            "get": {
+                "tags": [
+                    "Analytics"
+                ],
+                "summary": "Near-risk percentage",
+                "operationId": "75fc25f64e67c9dbe0aa55877913a51f",
+                "responses": {
+                    "200": {
+                        "description": "Near-risk stats"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/alerts": {
+            "get": {
+                "tags": [
+                    "Alerts"
+                ],
+                "summary": "Alert history",
+                "operationId": "c31f4c28df0f49756eb19203d4b0cd0b",
+                "responses": {
+                    "200": {
+                        "description": "Alerts"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/blood-banks": {
+            "get": {
+                "tags": [
+                    "Blood Banks"
+                ],
+                "summary": "List blood banks",
+                "operationId": "344c72f08053a1b82b91df8c3f081271",
+                "responses": {
+                    "200": {
+                        "description": "Blood banks"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/refrigerators": {
+            "get": {
+                "tags": [
+                    "Refrigerators"
+                ],
+                "summary": "List refrigerators",
+                "operationId": "bbe48b2c1e5a9e8072081a8e7cf62343",
+                "responses": {
+                    "200": {
+                        "description": "Refrigerators"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "sanctum": {
+                "type": "http",
+                "description": "Use `Authorization: Bearer {token}` from login response.",
+                "bearerFormat": "Sanctum Token",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Auth",
+            "description": "Authentication & device tokens"
+        },
+        {
+            "name": "Blood Banks",
+            "description": "Blood bank management"
+        },
+        {
+            "name": "Refrigerators",
+            "description": "Refrigerator management"
+        },
+        {
+            "name": "Blood Bags",
+            "description": "Blood bag inventory CRUD"
+        },
+        {
+            "name": "Temperature",
+            "description": "Temperature log ingest"
+        },
+        {
+            "name": "Analytics",
+            "description": "Risk and expiry analytics"
+        },
+        {
+            "name": "Dashboard",
+            "description": "Dashboard aggregates"
+        },
+        {
+            "name": "Alerts",
+            "description": "Alert history and resolution"
+        }
+    ]
+}
